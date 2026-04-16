@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shadow Boxing</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:system-ui,sans-serif;background:#f5f5f5;color:#111;min-height:100vh;}
+
+#menu-bar{background:#111;padding:0 2rem;height:56px;display:flex;align-items:center;justify-content:space-between;}
+.nav-brand{color:#fff;font-size:16px;font-weight:600;letter-spacing:0.5px;}
+.nav-links{display:flex;gap:4px;}
+.nav-links a{color:#aaa;text-decoration:none;font-size:14px;padding:6px 14px;border-radius:6px;transition:background .15s,color .15s;}
+.nav-links a:hover{background:rgba(255,255,255,0.1);color:#fff;}
+.nav-links a.active{background:rgba(255,255,255,0.15);color:#fff;}
+
+.page{display:flex;justify-content:center;padding:2rem 1rem;}
+.wrap{max-width:500px;width:100%;}
+.hbars{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1.25rem;}
+.hbar-card{background:#fff;border:1px solid #e0e0e0;border-radius:10px;padding:10px 12px;}
+.hbar-label{font-size:12px;color:#888;margin-bottom:6px;display:flex;justify-content:space-between;}
+.hbar-track{height:10px;background:#f0f0f0;border-radius:5px;overflow:hidden;}
+.hbar-fill{height:100%;border-radius:5px;transition:width 0.3s;}
+.hbar-fill.player{background:#1D9E75;}
+.hbar-fill.comp{background:#D85A30;}
+.arena{background:#fff;border:1px solid #e0e0e0;border-radius:14px;padding:1.25rem 1rem;margin-bottom:1rem;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;}
+.phase-badge{font-size:12px;padding:3px 12px;border-radius:20px;font-weight:600;}
+.phase-attack{background:#d4f5e4;color:#085041;}
+.phase-dodge{background:#fde8de;color:#712B13;}
+.arena-icon{font-size:52px;line-height:1;margin:4px 0;}
+.arena-msg{font-size:15px;font-weight:600;min-height:22px;}
+.arena-sub{font-size:13px;color:#666;min-height:18px;}
+.round-bar{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#888;margin-bottom:.75rem;}
+.pip-row{display:flex;gap:4px;}
+.pip{width:14px;height:14px;border-radius:3px;background:#e8e8e8;border:1px solid #ccc;}
+.pip.done-hit,.pip.done-dodge{background:#1D9E75;border-color:#1D9E75;}
+.pip.done-miss,.pip.done-taken{background:#D85A30;border-color:#D85A30;}
+.btn-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:300px;margin:0 auto .75rem;}
+.dir-btn{background:#fff;border:1px solid #ddd;border-radius:10px;padding:16px 0;font-size:28px;cursor:pointer;transition:background .1s,transform .1s;}
+.dir-btn:hover{background:#f5f5f5;}
+.dir-btn:active{transform:scale(0.94);}
+.dir-btn.flash-hit,.dir-btn.flash-dodge{background:#d4f5e4;border-color:#1D9E75;}
+.dir-btn.flash-miss,.dir-btn.flash-taken{background:#fde8de;border-color:#D85A30;}
+.dir-btn:disabled{opacity:.4;cursor:default;}
+.bottom-row{display:flex;justify-content:center;}
+.reset-btn{background:transparent;border:1px solid #ccc;border-radius:8px;padding:7px 18px;font-size:13px;cursor:pointer;color:#666;}
+.reset-btn:hover{background:#f0f0f0;color:#111;}
+.go-title{font-size:22px;font-weight:700;margin-bottom:6px;}
+.go-sub{font-size:14px;color:#666;margin-bottom:1rem;}
+.go-stats{display:flex;justify-content:center;gap:24px;margin-bottom:1rem;}
+.go-stat{font-size:13px;color:#888;text-align:center;}
+.go-stat span{display:block;font-size:20px;font-weight:700;color:#111;}
+</style>
+</head>
+<body>
+
+<nav id="menu-bar">
+  <span class="nav-brand"></span>
+  <div class="nav-links">
+    <a href="index.html" class="active">Home</a>
+    <a href="about.html">Resume</a>
+    <a href="fromscratch.html">NBA</a>
+  </div>
+</nav>
+
+<div class="page">
+  <div class="wrap">
+    <div class="hbars">
+      <div class="hbar-card">
+        <div class="hbar-label"><span>You</span><span id="php">15/15</span></div>
+        <div class="hbar-track"><div class="hbar-fill player" id="phbar" style="width:100%"></div></div>
+      </div>
+      <div class="hbar-card">
+        <div class="hbar-label"><span>Computer</span><span id="chp">15/15</span></div>
+        <div class="hbar-track"><div class="hbar-fill comp" id="chbar" style="width:100%"></div></div>
+      </div>
+    </div>
+
+    <div class="round-bar">
+      <span id="phase-info">Round 1 — Your attack</span>
+      <div class="pip-row" id="pips"></div>
+    </div>
+
+    <div class="arena" id="arena">
+      <span class="phase-badge phase-attack" id="phase-badge">Attack</span>
+      <div class="arena-icon" id="arena-icon">🥊</div>
+      <div class="arena-msg" id="arena-msg">Pick a direction to punch!</div>
+      <div class="arena-sub" id="arena-sub">Land hits to drain the computer's HP</div>
+    </div>
+
+    <div class="btn-grid" id="btn-grid">
+      <button class="dir-btn" id="btn-up" onclick="pick('up')">⬆️</button>
+      <button class="dir-btn" id="btn-right" onclick="pick('right')">➡️</button>
+      <button class="dir-btn" id="btn-left" onclick="pick('left')">⬅️</button>
+      <button class="dir-btn" id="btn-down" onclick="pick('down')">⬇️</button>
+    </div>
+
+    <div class="bottom-row">
+      <button class="reset-btn" onclick="initGame()">Reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const dirs=['up','right','left','down'];
+const icons={up:'⬆️',right:'➡️',left:'⬅️',down:'⬇️'};
+const oppDir={up:'down',down:'up',left:'right',right:'left'};
+const btnIds={up:'btn-up',right:'btn-right',left:'btn-left',down:'btn-down'};
+const MAX_HP=15,PUNCHES=10;
+let g={};
+
+function initGame(){
+  g={playerHP:MAX_HP,compHP:MAX_HP,phase:'attack',round:1,turn:0,locked:false,pips:[],attackSeq:[],dodgeSeq:[],stats:{hits:0,misses:0,dodges:0,taken:0}};
+  generateAttackSeq();generateDodgeSeq();
+  renderHP();renderPips();setPhaseUI();
+  showArena('🥊','Pick a direction to punch!','Land hits to drain the computer\'s HP');
+  setBadge('attack');enableBtns(true);
+  document.getElementById('btn-grid').style.opacity='1';
+  document.getElementById('phase-info').textContent='Round 1 — Your attack';
+}
+
+function generateAttackSeq(){g.attackSeq=[];for(let i=0;i<PUNCHES;i++)g.attackSeq.push(dirs[Math.floor(Math.random()*dirs.length)]);}
+function generateDodgeSeq(){g.dodgeSeq=[];for(let i=0;i<PUNCHES;i++)g.dodgeSeq.push(dirs[Math.floor(Math.random()*dirs.length)]);}
+
+function renderHP(){
+  const pp=Math.max(0,g.playerHP),cp=Math.max(0,g.compHP);
+  document.getElementById('php').textContent=pp+'/'+MAX_HP;
+  document.getElementById('chp').textContent=cp+'/'+MAX_HP;
+  document.getElementById('phbar').style.width=(pp/MAX_HP*100)+'%';
+  document.getElementById('chbar').style.width=(cp/MAX_HP*100)+'%';
+}
+
+function renderPips(){
+  const row=document.getElementById('pips');row.innerHTML='';
+  for(let i=0;i<PUNCHES;i++){
+    const d=document.createElement('div');
+    d.className='pip'+(g.pips[i]?' '+g.pips[i]:'');
+    row.appendChild(d);
+  }
+}
+
+function setPhaseUI(){
+  document.getElementById('phase-info').textContent='Round '+g.round+(g.phase==='dodge'?' — Computer attacks':' — Your attack');
+  setBadge(g.phase==='attack'?'attack':'dodge');
+}
+
+function setBadge(type){
+  const b=document.getElementById('phase-badge');
+  b.textContent=type==='attack'?'Attack':'Dodge';
+  b.className='phase-badge '+(type==='attack'?'phase-attack':'phase-dodge');
+}
+
+function showArena(icon,msg,sub){
+  document.getElementById('arena-icon').textContent=icon;
+  document.getElementById('arena-msg').textContent=msg;
+  document.getElementById('arena-sub').textContent=sub;
+}
+
+function enableBtns(on){dirs.forEach(d=>{document.getElementById(btnIds[d]).disabled=!on;});}
+
+function flashBtn(dir,type){
+  const b=document.getElementById(btnIds[dir]);
+  b.classList.add('flash-'+type);
+  setTimeout(()=>b.classList.remove('flash-'+type),650);
+}
+
+function pick(dir){
+  if(g.locked||g.playerHP<=0||g.compHP<=0) return;
+  g.locked=true;enableBtns(false);
+  if(g.phase==='attack'){
+    const comp=g.attackSeq[g.turn];
+    const hit=dir===comp;
+    showArena(icons[comp],hit?'Hit! +1 damage':'Miss! No damage',hit?'Your punch connected!':'Directions didn\'t match');
+    if(hit){g.compHP--;g.stats.hits++;g.pips[g.turn]='done-hit';}
+    else{g.stats.misses++;g.pips[g.turn]='done-miss';}
+    flashBtn(dir,hit?'hit':'miss');
+  } else {
+    const compDir=g.dodgeSeq[g.turn];
+    const dodged=dir===oppDir[compDir];
+    showArena(icons[compDir],dodged?'Dodged! No damage':'Took a hit! -1 HP',dodged?'You moved the right way!':'Needed '+icons[oppDir[compDir]]);
+    if(dodged){g.stats.dodges++;g.pips[g.turn]='done-dodge';}
+    else{g.playerHP--;g.stats.taken++;g.pips[g.turn]='done-taken';}
+    flashBtn(dir,dodged?'dodge':'taken');
+  }
+  renderHP();renderPips();
+  setTimeout(()=>{
+    g.turn++;
+    if(g.playerHP<=0||g.compHP<=0){endGame();return;}
+    if(g.turn>=PUNCHES){
+      g.turn=0;g.pips=[];
+      if(g.phase==='attack'){
+        g.phase='dodge';generateDodgeSeq();g.round++;
+        document.getElementById('phase-info').textContent='Round '+g.round+' — Computer attacks';
+        setBadge('dodge');
+        const first=g.dodgeSeq[0];
+        showArena(icons[first],'Incoming — dodge it!','Pick the OPPOSITE direction: '+icons[oppDir[first]]);
+      } else {
+        g.phase='attack';generateAttackSeq();g.round++;
+        document.getElementById('phase-info').textContent='Round '+g.round+' — Your attack';
+        setBadge('attack');
+        showArena('🥊','Your turn — pick a direction!','Land hits to drain the computer\'s HP');
+      }
+      renderPips();
+    } else {
+      if(g.phase==='attack') showArena('🥊','Pick a direction to punch!','Punch '+(g.turn+1)+' of '+PUNCHES);
+      else{
+        const next=g.dodgeSeq[g.turn];
+        showArena(icons[next],'Incoming — dodge it!','Pick the OPPOSITE direction: '+icons[oppDir[next]]);
+      }
+    }
+    g.locked=false;enableBtns(true);
+  },700);
+}
+
+function endGame(){
+  const win=g.compHP<=0&&g.playerHP>0,draw=g.playerHP<=0&&g.compHP<=0;
+  document.getElementById('arena').innerHTML=`
+    <div class="go-title">${draw?'Draw!':(win?'You win! 🥊':'You lose!')}</div>
+    <div class="go-sub">${draw?'Both fighters hit zero at the same time':(win?'The computer has been defeated!':'Your HP hit zero — try again!')}</div>
+    <div class="go-stats">
+      <div class="go-stat"><span>${g.stats.hits}</span>hits landed</div>
+      <div class="go-stat"><span>${g.stats.dodges}</span>dodges</div>
+      <div class="go-stat"><span>${g.stats.taken}</span>hits taken</div>
+    </div>`;
+  document.getElementById('btn-grid').style.opacity='0.3';
+  enableBtns(false);
+}
+
+initGame();
+</script>
+</body>
+</html>
